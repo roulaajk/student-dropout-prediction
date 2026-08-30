@@ -19,6 +19,8 @@ The *worst* configuration by accuracy — 74.5% — identified 86% of them.
 | Random oversampling | 0.880 | 0.849 | 0.762 | 0.803 | 0.912 |
 | Random undersampling | 0.860 | 0.767 | 0.813 | 0.789 | 0.911 |
 
+![Accuracy versus recall across rebalancing methods](outputs/figures/accuracy_recall_tradeoff.png)
+
 All metrics are computed on the dropout class. Recall answers: of the
 students who left, how many did the model find?
 
