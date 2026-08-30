@@ -1,38 +1,85 @@
-# Student Dropout Prediction: Why High Accuracy Can Be the Wrong Target
+# Student Dropout Prediction: Accuracy Is the Wrong Target
 
-Institutions that use predictive models to flag at-risk students often optimise for accuracy. On a dataset of 143,326 student records, the highest-accuracy configuration reached **92.0% accuracy while identifying only 51% of students who actually dropped out** — a model that looks excellent on paper and misses half the people it exists to help.
+When institutions build models to flag at-risk students, accuracy is the
+metric that usually gets optimised. It is also the metric most likely to
+hide the failure that matters.
 
-This project builds a reproducible pipeline showing why that happens, and which configuration to use instead.
+On 4,424 student records, the two highest-accuracy configurations reached
+88.0% accuracy and identified 76% of students who actually dropped out.
+The *worst* configuration by accuracy — 74.5% — identified 86% of them.
 
-## Result
+## Results
 
-| Configuration | Accuracy | Recall | F1 | AUC |
-|---|---|---|---|---|
-| NearMiss (undersampling) | 0.920 | 0.512 | 0.621 | 0.688 |
-| SMOTE + Tomek Links | 0.692 | 0.692 | 0.696 | 0.774 |
-| SMOTE + Tomek + PCA | 0.713 | 0.713 | 0.716 | 0.796 |
+| Method | Accuracy | Precision | Recall | F1 | AUC |
+|---|---|---|---|---|---|
+| None (baseline) | 0.869 | 0.851 | 0.720 | 0.780 | 0.917 |
+| SMOTE + Tomek | 0.880 | 0.845 | 0.766 | 0.804 | 0.912 |
+| ADASYN | 0.846 | 0.728 | 0.836 | 0.778 | 0.912 |
+| NearMiss | 0.745 | 0.569 | 0.864 | 0.686 | 0.852 |
+| Random oversampling | 0.880 | 0.849 | 0.762 | 0.803 | 0.912 |
+| Random undersampling | 0.860 | 0.767 | 0.813 | 0.789 | 0.911 |
 
-**SMOTE + Tomek Links with PCA** gives the best precision–recall balance. It sacrifices roughly 20 points of headline accuracy to find substantially more at-risk students — the trade-off that matters when a missed student costs more than an unnecessary check-in.
+All metrics are computed on the dropout class. Recall answers: of the
+students who left, how many did the model find?
 
-PCA reduced 46 features to 33 components while retaining 98% of variance, cutting training time and reducing overfitting.
+## What to take from this
+
+Ranking by accuracy puts SMOTE + Tomek and random oversampling first.
+Ranking by recall puts NearMiss first and the baseline last. These are
+different models for different decisions.
+
+Moving from the baseline to NearMiss costs 12 points of accuracy and buys
+14 points of recall. In this cohort of 1,421 dropouts, that is roughly 200
+additional at-risk students identified — at the price of more false alarms,
+since NearMiss precision falls to 0.569.
+
+Whether that trade is worth making depends on what an institution does with
+a flag. If it triggers an advisor conversation, false positives are cheap
+and recall should win. If it triggers something costly or stigmatising,
+precision matters more. The model cannot make that call; it can only make
+the cost visible.
 
 ## Method
 
-- **Data:** 143,326 student records, 46 numeric features covering academic performance, socio-demographics, administrative metadata and student-life engagement
-- **Model:** feedforward neural network, tuned across six architectures and eight batch sizes; final configuration (200, 100, 1) with batch size 64
-- **Rebalancing:** five strategies compared under identical conditions — SMOTE + Tomek, ADASYN, NearMiss, random over- and undersampling
-- **Leakage control:** scaling, rebalancing and PCA fitted on the training split only, then applied to validation and test
+- **Data:** UCI "Predict Students' Dropout and Academic Success", 4,424
+  records, 36 features covering academic performance, socio-demographics,
+  admission route and macroeconomic context
+- **Target:** the source has three classes (Graduate, Enrolled, Dropout).
+  Graduate and Enrolled are collapsed into "retained", giving 3,003
+  retained and 1,421 dropout — a 32% minority class
+- **Model:** feedforward network, two hidden layers of 200 and 100 units,
+  ReLU, sigmoid output, Adam at 1e-3, binary cross-entropy, batch size 64,
+  early stopping on validation loss with patience 10
+- **Splits:** 70/15/15 train/validation/test, stratified on the target
+- **Leakage control:** median imputation, scaling and resampling are all
+  fitted on the training split only. Resampling never touches validation
+  or test, which keep the real class distribution
 
-## Repository structure
+## Running it
 
-- **data/** — raw and processed data (not tracked)
-- **src/** — pipeline modules
-- **notebooks/** — exploratory analysis
-- **outputs/** — figures and results
+Requires Python 3.10 or later.
 
-## Publication
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+    python src/download_data.py
+    python -m src.run_pipeline
 
-Published as *A Systematic Neural Network Pipeline for Student Dropout Prediction in Higher Education* (SADASC 2026), with J.L. Ávila-Jiménez and S. Ventura, Universidad de Córdoba.
+Results are written to outputs/rebalancing_comparison.csv.
+
+## Background
+
+The methodology follows *A Systematic Neural Network Pipeline for Student
+Dropout Prediction in Higher Education* (SADASC 2026), with J.L.
+Avila-Jimenez and S. Ventura, Universidad de Cordoba. That study used a
+larger institutional dataset that cannot be redistributed; this repository
+applies the same approach to open data so the results can be reproduced.
+
+## Data source
+
+Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. (2021).
+Predict Students' Dropout and Academic Success. UCI Machine Learning
+Repository. Licensed CC BY 4.0.
 
 ## Author
 

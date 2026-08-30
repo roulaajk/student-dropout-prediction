@@ -1,0 +1,7 @@
+Method,Accuracy,Precision,Recall,F1,AUC
+None (baseline),0.869,0.851,0.72,0.78,0.917
+SMOTE + Tomek,0.88,0.845,0.766,0.804,0.912
+ADASYN,0.846,0.728,0.836,0.778,0.912
+NearMiss,0.745,0.569,0.864,0.686,0.852
+Random oversampling,0.88,0.849,0.762,0.803,0.912
+Random undersampling,0.86,0.767,0.813,0.789,0.911
